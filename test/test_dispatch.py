@@ -240,3 +240,29 @@ def test_clear_flushes(monkeypatch):
     lg.dispatch(["clear"])
     assert out.getvalue() == "\033[2J\033[H"
     assert out.flushed
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("commit can't crash", "can't crash"),
+    ("commit it's ok, isn't it", "it's ok, isn't it"),
+    ('commit "fix bug"', "fix bug"),
+    ("commit 'fix bug'", "fix bug"),
+    ('commit say "hi" twice', 'say "hi" twice'),
+])
+def test_commit_takes_raw_line(repo, line, expected):
+    from conftest import git
+
+    (repo / "new.txt").write_text("hi")
+    git(repo, "add", "new.txt")
+
+    assert lg.handle_line(line) is True
+    assert git(repo, "log", "-1", "--format=%s") == expected
+
+
+def test_commit_alone_still_asks(repo, monkeypatch):
+    import ui_picker as ui
+
+    asked = []
+    monkeypatch.setattr(ui, "ask_text", lambda title: asked.append(title))
+    lg.handle_line("commit   ")
+    assert asked == ["commit message"]

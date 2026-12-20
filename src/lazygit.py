@@ -196,7 +196,20 @@ def handle_line(line: str) -> bool:
         run_shell(stripped[1:])
         return True
 
+    # commit message is free text, can't / don't should not hit shlex
+    parts = stripped.split(maxsplit=1)
+    if len(parts) == 2 and parts[0] == "commit":
+        return dispatch(["commit", unquote(parts[1])])
+
     return dispatch(parse_line(line))
+
+
+def unquote(text: str) -> str:
+    # commit "fix bug" -> fix bug, like it used to be with shlex
+    text = text.strip()
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+        return text[1:-1]
+    return text
 
 
 def prompt_message(text: str) -> ANSI:
