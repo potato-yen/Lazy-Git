@@ -3,5 +3,5 @@ __pycache__/
 LazyGit_SPEC.md
 .DS_Store
 .vscode
-lazygit.egg-info/
+*.egg-info/
 build/
