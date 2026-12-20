@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Callable
 
+import add_picker as ap
 import git_adapter as ga
 import ui_picker as ui
 import setting as st
@@ -169,6 +170,28 @@ def cmd_new(args: list[str]) -> None:
         return
 
     _print_result(ga.new_branch(name))
+
+
+@command("add", usage="add [path...]", summary="git add <path...> (no arg opens file picker)")
+def cmd_add(args: list[str]) -> None:
+    if len(args) > 0:
+        paths = args
+        result = ga.add(paths)
+    else:
+        rows = ap.load_rows()
+        if not rows:
+            print("Nothing to add.")
+            return
+
+        paths = ap.run_picker(ap.AddPicker(rows))
+        if paths is None:
+            return
+        result = ga.add(paths, from_root=True)
+
+    _print_result(result)
+    if result[0] == 0:
+        # git add is silent on success
+        print("added: " + " ".join(paths))
 
 
 @command("commit", usage="commit [message]", summary="git commit -m <message> (no arg asks for message)")

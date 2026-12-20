@@ -55,6 +55,41 @@ def list_remote_branches() -> list[str]:
     return branches
 
 
+def _status_entries(*args: str) -> list[tuple[str, str]]:
+    # -z: no quoting for spaces / unicode, NUL separated
+    code, out, _ = _git("status", "--porcelain=v1", "-z", *args)
+    if code != 0:
+        return []
+
+    entries = []
+    tokens = out.split("\0")
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        i += 1
+        if len(token) < 4:
+            continue
+
+        xy, path = token[:2], token[3:]
+        entries.append((xy, path))
+
+        # rename / copy: "R  new\0old\0", skip the old path
+        if "R" in xy or "C" in xy:
+            i += 1
+    return entries
+
+
+def list_changed_files() -> list[tuple[str, str]]:
+    """(XY, path) for every changed file, untracked dirs expanded. paths are relative to repo root"""
+    return _status_entries("--untracked-files=all")
+
+
+def list_untracked_dirs() -> list[str]:
+    """top-level dirs whose content is all untracked, e.g. "new_dir/" """
+    entries = _status_entries("--untracked-files=normal")
+    return [path for xy, path in entries if xy == "??" and path.endswith("/")]
+
+
 def list_branches() -> list[str]:
     return list_local_branches() + list_remote_branches()
 
@@ -80,6 +115,13 @@ def checkout_track(remote_branch: str) -> tuple[int, str, str]:
 
 def new_branch(name: str) -> tuple[int, str, str]:
     return _git("switch", "-c", name)
+
+
+def add(paths: list[str], from_root: bool = False) -> tuple[int, str, str]:
+    if from_root:
+        # paths from git status are relative to repo root, not cwd
+        paths = [f":(top,literal){p}" for p in paths]
+    return _git("add", "--", *paths)
 
 
 def commit(message: str) -> tuple[int, str, str]:
