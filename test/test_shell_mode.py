@@ -43,11 +43,24 @@ def test_handle_line_normal_command(repo, capsys):
     assert capsys.readouterr().out == "origin\n"
 
 
+def _plain(message) -> str:
+    from prompt_toolkit.formatted_text import fragment_list_to_text, to_formatted_text
+    return fragment_list_to_text(to_formatted_text(message))
+
+
 def test_prompt_message():
-    assert lg.prompt_message("") == "lazygit> "
-    assert lg.prompt_message("status") == "lazygit> "
-    assert lg.prompt_message("!") == "shell> "
-    assert lg.prompt_message("  !git log") == "shell> "
+    assert _plain(lg.prompt_message("")) == "lazygit> "
+    assert _plain(lg.prompt_message("status")) == "lazygit> "
+    assert _plain(lg.prompt_message("!")) == "shell> "
+    assert _plain(lg.prompt_message("  !git log")) == "shell> "
+
+
+def test_prompt_message_color():
+    from prompt_toolkit.formatted_text import to_formatted_text
+
+    fragments = to_formatted_text(lg.prompt_message(""))
+    styles = {style for style, text in fragments if text.strip() == "l" or "lazygit" in text}
+    assert any("bold" in style and "#afafff" in style for style in styles)  # 256-color 147
 
 
 def test_no_completion_in_shell_mode():

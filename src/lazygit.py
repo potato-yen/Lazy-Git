@@ -11,6 +11,7 @@ import utils as ut
 from prompt_toolkit import PromptSession
 from prompt_toolkit.completion import CompleteEvent, Completer, Completion
 from prompt_toolkit.document import Document
+from prompt_toolkit.formatted_text import ANSI
 from prompt_toolkit.shortcuts import CompleteStyle
 
 
@@ -198,8 +199,10 @@ def handle_line(line: str) -> bool:
     return dispatch(parse_line(line))
 
 
-def prompt_message(text: str) -> str:
-    return "shell> " if text.lstrip().startswith("!") else "lazygit> "
+def prompt_message(text: str) -> ANSI | str:
+    if text.lstrip().startswith("!"):
+        return "shell> "
+    return ANSI(f"{st.PROMPT_COLOR}lazygit>{st.COLOR_RESET} ")
 
 
 def parse_line(line: str) -> list[str]:
