@@ -1,0 +1,142 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+# one release at a time, never cancel a half-pushed tap update
+concurrency:
+  group: homebrew-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Tag must match pyproject version
+        id: version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          in_pyproject=$(grep -m1 '^version = ' pyproject.toml | cut -d '"' -f 2)
+          test "$in_pyproject" = "$version" || {
+            echo "tag $GITHUB_REF_NAME but pyproject says $in_pyproject" >&2; exit 1;
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: astral-sh/setup-uv@v7
+
+      - run: uv run pytest -q
+
+  publish:
+    needs: verify
+    runs-on: macos-15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check tap token is configured
+        env:
+          TAP_TOKEN_CONFIGURED: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+        run: |
+          test "$TAP_TOKEN_CONFIGURED" = true || { echo "Configure HOMEBREW_TAP_TOKEN first." >&2; exit 1; }
+
+      - name: Create GitHub release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # a rerun keeps the existing release and its notes
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "release already exists"
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          fi
+
+      - name: Render formula from the tag archive
+        run: |
+          set -euo pipefail
+          mkdir -p .build
+          curl --fail --location --retry 3 \
+            "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz" \
+            --output .build/source.tar.gz
+          sha=$(shasum -a 256 .build/source.tar.gz | cut -d " " -f 1)
+          sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHA256@/$sha/g" packaging/lazy-git.rb > .build/lazy-git.rb
+          if grep -n "@[A-Z0-9]*@" .build/lazy-git.rb; then
+            echo "unfilled placeholder in formula" >&2; exit 1
+          fi
+          ruby -c .build/lazy-git.rb
+
+      - name: Read current tap
+        uses: actions/checkout@v7
+        with:
+          repository: potato-yen/homebrew-tap
+          ref: main
+          path: .build/tap
+          persist-credentials: false
+
+      - name: Only move the tap forward
+        id: policy
+        run: |
+          set -euo pipefail
+          current=$(grep -m1 -oE 'refs/tags/v[0-9]+\.[0-9]+\.[0-9]+' .build/tap/Formula/lazy-git.rb | sed 's#refs/tags/v##' || true)
+          newest=$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -1)
+          if [ -n "$current" ] && { [ "$current" = "$VERSION" ] || [ "$newest" != "$VERSION" ]; }; then
+            echo "tap has $current, not moving to $VERSION"
+            echo "state=skip" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=update" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install and test the formula
+        if: steps.policy.outputs.state == 'update'
+        run: |
+          set -euo pipefail
+          brew tap potato-yen/tap
+          tap=$(brew --repository potato-yen/tap)
+          cp .build/lazy-git.rb "$tap/Formula/lazy-git.rb"
+          brew style "$tap/Formula/lazy-git.rb"
+          brew install --build-from-source potato-yen/tap/lazy-git
+          brew test potato-yen/tap/lazy-git
+
+      - name: Push formula to tap
+        if: steps.policy.outputs.state == 'update'
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd .build/tap
+          # someone pushed to the tap meanwhile? fail, never force-push over it
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" || {
+            echo "Tap changed during the release, rerun the workflow." >&2; exit 1;
+          }
+          cp ../lazy-git.rb Formula/lazy-git.rb
+          git add Formula/lazy-git.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore: release lazy-git $VERSION"
+          # token only lives in the environment, never in urls or git config
+          git -c credential.helper= -c "credential.helper=!gh auth git-credential" \
+            push origin HEAD:main
