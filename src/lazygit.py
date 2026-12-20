@@ -155,9 +155,15 @@ def dispatch(tokens: list[str]) -> bool:
         print("Not a git repository.")
         return True
 
-    keep_going = command.handler(args)
-    # any command may change repo state
-    ca.clear()
+    try:
+        keep_going = command.handler(args)
+    except KeyboardInterrupt:
+        # ctrl-c stops the running command, not the whole REPL
+        print("canceled")
+        keep_going = True
+    finally:
+        # any command may change repo state
+        ca.clear()
     return keep_going is not False
 
 

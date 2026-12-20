@@ -94,3 +94,16 @@ def test_command_completion_uses_registry():
 
     names = [c.text for c in completer.get_completions(Document("pu"), CompleteEvent())]
     assert names == ["push", "pull"]
+
+
+def test_ctrl_c_in_command_keeps_repl(repo, capsys, monkeypatch):
+    import command as cmd
+
+    def boom(args):
+        raise KeyboardInterrupt
+
+    c = cmd.COMMANDS["status"]
+    monkeypatch.setitem(cmd.COMMANDS, "status", cmd.Command(c.name, c.usage, c.summary, boom, c.needs_repo))
+
+    assert lg.dispatch(["status"]) is True
+    assert "canceled" in capsys.readouterr().out

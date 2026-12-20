@@ -89,12 +89,16 @@ def pick_value(
         meta_max=meta_max,
     )
 
-    v = session.prompt(
-        f"{title}> ",
-        completer=completer,
-        complete_while_typing=True,
-        complete_style=CompleteStyle.COLUMN,
-    ).strip()
+    try:
+        v = session.prompt(
+            f"{title}> ",
+            completer=completer,
+            complete_while_typing=True,
+            complete_style=CompleteStyle.COLUMN,
+        ).strip()
+    except (KeyboardInterrupt, EOFError):
+        # ctrl-c / ctrl-d behaves like esc
+        return None
 
     if canceled["v"]:
         return None
