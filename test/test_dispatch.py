@@ -125,3 +125,20 @@ def test_push_shows_git_message(repo, capsys):
     make_commit(repo, "fourth")
     lg.dispatch(["push", "origin", "main"])
     assert "main -> main" in capsys.readouterr().out
+
+
+def test_checkout_remote_branch_creates_tracking_branch(repo, capsys):
+    from conftest import git
+
+    git(repo, "branch", "-D", "feature")
+    lg.dispatch(["checkout", "origin/feature"])
+
+    assert git(repo, "branch", "--show-current") == "feature"
+    assert git(repo, "rev-parse", "--abbrev-ref", "feature@{upstream}") == "origin/feature"
+
+
+def test_checkout_remote_branch_uses_existing_local(repo, capsys):
+    from conftest import git
+
+    lg.dispatch(["checkout", "origin/feature"])
+    assert git(repo, "branch", "--show-current") == "feature"

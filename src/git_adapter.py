@@ -74,6 +74,10 @@ def checkout(branch: str) -> tuple[int, str, str]:
     return _git("checkout", branch)
 
 
+def checkout_track(remote_branch: str) -> tuple[int, str, str]:
+    return _git("checkout", "--track", remote_branch)
+
+
 def reset(sha: str) -> tuple[int, str, str]:
     return _git("reset", sha)
 

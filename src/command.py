@@ -148,6 +148,15 @@ def cmd_checkout(args: list[str]) -> None:
     if target is None:
         return
 
+    # origin/foo -> local foo, instead of a detached HEAD
+    if target not in ga.list_local_branches() and target in ga.list_remote_branches():
+        _, _, name = target.partition("/")
+        if name in ga.list_local_branches():
+            target = name
+        else:
+            _print_result(ga.checkout_track(target))
+            return
+
     _print_result(ga.checkout(target))
 
 

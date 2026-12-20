@@ -95,3 +95,10 @@ def test_not_repo_returns(not_repo):
     for result in (ga.checkout("main"), ga.reset("HEAD"), ga.status(), ga.fetch(),
                    ga.push("origin", "main"), ga.pull("origin", "main")):
         assert result == (1, "", "Not a git repository.")
+
+
+def test_checkout_track(repo):
+    git(repo, "branch", "-D", "feature")
+    code, _, _ = ga.checkout_track("origin/feature")
+    assert code == 0
+    assert git(repo, "branch", "--show-current") == "feature"
