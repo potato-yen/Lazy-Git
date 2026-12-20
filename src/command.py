@@ -109,12 +109,18 @@ def cmd_remotes(args: list[str]) -> None:
 @command("branches", usage="branches", summary="List local and remote branches")
 def cmd_branches(args: list[str]) -> None:
     local_branches = ga.list_local_branches()
+    remote_branches = ga.list_remote_branches()
+
+    # separator as wide as the longest line
+    width = max(len(line) for line in ["Remote branches:", *local_branches, *remote_branches])
+
     print("Local branches:")
     for local_branch in local_branches:
         print(local_branch)
 
-    remote_branches = ga.list_remote_branches()
-    print("\nRemote branches:")
+    print(f"{st.SEPARATOR_COLOR}{'=' * width}{st.COLOR_RESET}")
+
+    print("Remote branches:")
     for remote_branch in remote_branches:
         print(remote_branch)
 

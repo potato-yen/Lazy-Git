@@ -52,10 +52,16 @@ def test_remotes(repo, capsys):
 
 def test_branches(repo, capsys):
     lg.dispatch(["branches"])
-    out = capsys.readouterr().out
-    assert "Local branches:" in out
-    assert "Remote branches:" in out
-    assert "origin/feature" in out
+    lines = capsys.readouterr().out.splitlines()
+    assert lines == [
+        "Local branches:",
+        "feature",
+        "main",
+        "\033[90m" + "=" * len("Remote branches:") + "\033[0m",
+        "Remote branches:",
+        "origin/feature",
+        "origin/main",
+    ]
 
 
 def test_commits(repo, capsys):
