@@ -8,19 +8,24 @@ Not related to [jesseduffield/lazygit](https://github.com/jesseduffield/lazygit)
 
 ## Requirements
 
-- Python 3.10 or later
 - Git 2.23 or later
-- [uv](https://docs.astral.sh/uv/)
+- [Homebrew](https://brew.sh/), or Python 3.10+ and [uv](https://docs.astral.sh/uv/) to install from source
 
 ## Install and enable
+
+```sh
+brew install potato-yen/tap/lazy-git
+```
+
+That gives you a `lazy-git` command. Run it inside any Git repository.
+
+Want to tinker with it? Install from source instead. It is an editable install, so your changes show up the next time you run `lazy-git`:
 
 ```sh
 git clone https://github.com/potato-yen/Lazy-Git.git
 cd Lazy-Git
 uv tool install -e .
 ```
-
-That gives you a `lazy-git` command. Run it inside any Git repository.
 
 ## Usage
 
@@ -63,14 +68,16 @@ pull [remote branch]         git pull <remote> <branch> (no arg: current branch 
 ## Update
 
 ```sh
-cd Lazy-Git
-git pull
+brew update
+brew upgrade lazy-git
 ```
 
-It is an editable install, so the next `lazy-git` already runs the new code. If dependencies changed, run `uv tool install -e . --reinstall`.
+From source, run `git pull` in your clone. If dependencies changed, also run `uv tool install -e . --reinstall`.
 
 ## Uninstall
 
 ```sh
-uv tool uninstall lazy-git
+brew uninstall lazy-git
 ```
+
+From source, run `uv tool uninstall lazy-git`.
