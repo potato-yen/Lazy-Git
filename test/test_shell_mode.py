@@ -67,3 +67,11 @@ def test_no_completion_in_shell_mode():
     completer = lg.LazyGitCompleter()
     for text in ("!", "!git ", "!checkout "):
         assert list(completer.get_completions(Document(text), CompleteEvent())) == []
+
+
+def test_shell_prompt_color():
+    from prompt_toolkit.formatted_text import to_formatted_text
+
+    fragments = to_formatted_text(lg.prompt_message("!"))
+    styles = {style for style, text in fragments if text == "s"}
+    assert any("bold" in style and "#ff8787" in style for style in styles)  # 256-color 210

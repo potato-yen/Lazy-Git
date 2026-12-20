@@ -199,9 +199,9 @@ def handle_line(line: str) -> bool:
     return dispatch(parse_line(line))
 
 
-def prompt_message(text: str) -> ANSI | str:
+def prompt_message(text: str) -> ANSI:
     if text.lstrip().startswith("!"):
-        return "shell> "
+        return ANSI(f"{st.SHELL_PROMPT_COLOR}shell>{st.COLOR_RESET} ")
     return ANSI(f"{st.PROMPT_COLOR}lazygit>{st.COLOR_RESET} ")
 
 
