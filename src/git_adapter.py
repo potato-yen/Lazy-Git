@@ -82,6 +82,10 @@ def new_branch(name: str) -> tuple[int, str, str]:
     return _git("switch", "-c", name)
 
 
+def commit(message: str) -> tuple[int, str, str]:
+    return _git("commit", "-m", message)
+
+
 def reset(sha: str) -> tuple[int, str, str]:
     return _git("reset", sha)
 

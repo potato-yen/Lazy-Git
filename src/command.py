@@ -169,6 +169,19 @@ def cmd_new(args: list[str]) -> None:
     _print_result(ga.new_branch(name))
 
 
+@command("commit", usage="commit [message]", summary="git commit -m <message> (no arg asks for message)")
+def cmd_commit(args: list[str]) -> None:
+    if len(args) == 0:
+        message = ui.ask_text("commit message")
+        if message is None:
+            return
+    else:
+        # commit fix typo  ->  "fix typo", no quotes needed
+        message = " ".join(args)
+
+    _print_result(ga.commit(message))
+
+
 @command("reset", usage="reset [sha]", summary="git reset <sha> (no arg opens picker)")
 def cmd_reset(args: list[str]) -> None:
     target = _one_arg_or_pick(args, "reset [sha]", ui.pick_commit)

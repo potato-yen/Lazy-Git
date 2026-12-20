@@ -114,3 +114,18 @@ def test_new_branch_exists(repo):
     code, _, err = ga.new_branch("feature")
     assert code != 0
     assert "already exists" in err
+
+
+def test_commit(repo):
+    (repo / "new.txt").write_text("hi")
+    git(repo, "add", "new.txt")
+
+    code, _, _ = ga.commit("add new")
+    assert code == 0
+    assert git(repo, "log", "-1", "--format=%s") == "add new"
+
+
+def test_commit_nothing(repo):
+    code, out, _ = ga.commit("empty")
+    assert code != 0
+    assert "nothing to commit" in out

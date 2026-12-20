@@ -178,3 +178,39 @@ def test_new_canceled(repo, monkeypatch):
     monkeypatch.setattr(ui, "ask_text", lambda title: None)
     lg.dispatch(["new"])
     assert git(repo, "branch", "--show-current") == "main"
+
+
+def test_commit_joins_args(repo, capsys):
+    from conftest import git
+
+    (repo / "new.txt").write_text("hi")
+    git(repo, "add", "new.txt")
+
+    lg.dispatch(["commit", "fix", "typo"])
+    assert git(repo, "log", "-1", "--format=%s") == "fix typo"
+
+
+def test_commit_asks_message(repo, monkeypatch):
+    import ui_picker as ui
+    from conftest import git
+
+    (repo / "new.txt").write_text("hi")
+    git(repo, "add", "new.txt")
+
+    monkeypatch.setattr(ui, "ask_text", lambda title: "asked message")
+    lg.dispatch(["commit"])
+    assert git(repo, "log", "-1", "--format=%s") == "asked message"
+
+
+def test_commit_canceled(repo, monkeypatch):
+    import ui_picker as ui
+    from conftest import git
+
+    monkeypatch.setattr(ui, "ask_text", lambda title: None)
+    lg.dispatch(["commit"])
+    assert git(repo, "log", "-1", "--format=%s") == "third"
+
+
+def test_commit_nothing_shows_git_message(repo, capsys):
+    lg.dispatch(["commit", "empty"])
+    assert "nothing to commit" in capsys.readouterr().out
