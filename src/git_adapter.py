@@ -140,6 +140,30 @@ def fetch() -> tuple[int, str, str]:
     return _git("fetch", "--all", "--prune")
 
 
+def current_branch() -> str | None:
+    """None on detached HEAD"""
+    lines = _git_lines("branch", "--show-current")
+    return lines[0] if lines else None
+
+
+def upstream() -> str | None:
+    """upstream of current branch, e.g. "origin/main", None if not set"""
+    lines = _git_lines("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")
+    return lines[0] if lines else None
+
+
+def push_upstream() -> tuple[int, str, str]:
+    return _git("push")
+
+
+def push_set_upstream(remote_name: str, branch: str) -> tuple[int, str, str]:
+    return _git("push", "-u", remote_name, branch)
+
+
+def pull_upstream() -> tuple[int, str, str]:
+    return _git("pull")
+
+
 def push(remote_name: str, branch: str) -> tuple[int, str, str]:
     return _git("push", remote_name, branch)
 

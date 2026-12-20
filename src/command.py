@@ -48,22 +48,53 @@ def _one_arg_or_pick(args: list[str], usage: str, pick: Callable[[], str | None]
 
 
 def _remote_and_branch(args: list[str], mode: str) -> tuple[str, str] | None:
-    if len(args) == 0:
-        remote = ui.pick_remote_name(mode)
-        if remote is None:
-            return None
-
-        branch = ui.pick_unlabeled_branch(mode, remote)
-        if branch is None:
-            return None
-
-        return remote, branch
-
     if len(args) == 2 and args[0].strip() and args[1].strip():
         return args[0].strip(), args[1].strip()
 
-    print(f"usage: {mode} <remote> <branch>")
+    print(f"usage: {mode} [<remote> <branch>]")
     return None
+
+
+def _default_remote(mode: str) -> str | None:
+    names = ga.list_remote_names()
+    if not names:
+        print("No remote configured.")
+        return None
+
+    if "origin" in names:
+        return "origin"
+    if len(names) == 1:
+        return names[0]
+    return ui.pick_remote_name(mode)
+
+
+def _push_current() -> None:
+    branch = ga.current_branch()
+    if branch is None:
+        print("Not on a branch (detached HEAD).")
+        return
+
+    if ga.upstream() is not None:
+        _print_result(ga.push_upstream())
+        return
+
+    # first push of a new branch: create it on remote and set upstream
+    remote = _default_remote("push")
+    if remote is None:
+        return
+    _print_result(ga.push_set_upstream(remote, branch))
+
+
+def _pull_current() -> None:
+    if ga.current_branch() is None:
+        print("Not on a branch (detached HEAD).")
+        return
+
+    if ga.upstream() is None:
+        print("no upstream, use: pull <remote> <branch>")
+        return
+
+    _print_result(ga.pull_upstream())
 
 
 @command("help", usage="help", summary="Show this help", needs_repo=False)
@@ -222,8 +253,12 @@ def cmd_reset(args: list[str]) -> None:
     _print_result(ga.reset(target))
 
 
-@command("push", usage="push [remote] [branch]", summary="git push <remote> <branch> (no arg opens picker)")
+@command("push", usage="push [remote branch]", summary="git push <remote> <branch> (no arg: current branch, sets upstream if missing)")
 def cmd_push(args: list[str]) -> None:
+    if len(args) == 0:
+        _push_current()
+        return
+
     picked = _remote_and_branch(args, "push")
     if picked is None:
         return
@@ -232,8 +267,12 @@ def cmd_push(args: list[str]) -> None:
     _print_result(ga.push(remote, branch))
 
 
-@command("pull", usage="pull [remote] [branch]", summary="git pull <remote> <branch> (no arg opens picker)")
+@command("pull", usage="pull [remote branch]", summary="git pull <remote> <branch> (no arg: current branch from upstream)")
 def cmd_pull(args: list[str]) -> None:
+    if len(args) == 0:
+        _pull_current()
+        return
+
     picked = _remote_and_branch(args, "pull")
     if picked is None:
         return

@@ -129,23 +129,6 @@ def pick_remote_name(mode: str) -> str | None:
     )
 
 
-def pick_unlabeled_branch(mode: str, remote_name: str) -> str | None:
-    categorized = ca.unlabeled_branches()
-    branches = categorized.get(remote_name)
-    if branches is None:
-        return 
-    
-    choices = [(b, b, "") for b in branches]
-    return pick_value(
-        choices,
-        mode,
-        min_chars=0,
-        empty_limit=st.BRANCHES_EMPTY_LIMIT,
-        fuzzy=True,
-        meta_max=0,
-    )
-
-
 def pick_labeled_branch(mode: str) -> str | None:
     branches = ca.labeled_branches()
     choices = [(b, b, "") for b in branches]
