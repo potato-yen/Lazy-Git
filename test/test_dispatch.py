@@ -21,6 +21,16 @@ def test_parse_line():
     assert lg.parse_line("   ") == []
 
 
+def test_parse_line_quotes():
+    assert lg.parse_line('add "my file.py" b.py') == ["add", "my file.py", "b.py"]
+    assert lg.parse_line("add 'it''s.py'") == ["add", "its.py"]
+
+
+def test_parse_line_unclosed_quote(capsys):
+    assert lg.parse_line('add "oops') == []
+    assert "parse error" in capsys.readouterr().out
+
+
 def test_help(capsys):
     lg.dispatch(["help"])
     out = capsys.readouterr().out

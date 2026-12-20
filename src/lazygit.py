@@ -1,3 +1,4 @@
+import shlex
 from typing import Callable, Iterable
 
 import cache as ca
@@ -168,7 +169,12 @@ def dispatch(tokens: list[str]) -> bool:
 
 
 def parse_line(line: str) -> list[str]:
-    return line.strip().split()
+    # shell-like split, so "my file.py" stays one arg
+    try:
+        return shlex.split(line)
+    except ValueError as e:
+        print(f"parse error: {e}")
+        return []
 
 
 def repl_loop() -> int:
