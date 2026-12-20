@@ -160,6 +160,15 @@ def cmd_checkout(args: list[str]) -> None:
     _print_result(ga.checkout(target))
 
 
+@command("new", usage="new [name]", summary="git switch -c <name> (no arg asks for name)")
+def cmd_new(args: list[str]) -> None:
+    name = _one_arg_or_pick(args, "new [name]", lambda: ui.ask_text("new branch"))
+    if name is None:
+        return
+
+    _print_result(ga.new_branch(name))
+
+
 @command("reset", usage="reset [sha]", summary="git reset <sha> (no arg opens picker)")
 def cmd_reset(args: list[str]) -> None:
     target = _one_arg_or_pick(args, "reset [sha]", ui.pick_commit)

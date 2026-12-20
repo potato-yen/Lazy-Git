@@ -19,3 +19,14 @@ def test_pick_value_returns_input(monkeypatch):
 
 def test_pick_value_no_choices():
     assert ui.pick_value([], "checkout") is None
+
+
+def test_ask_text(monkeypatch):
+    monkeypatch.setattr(ui.PromptSession, "prompt", lambda self, *a, **k: " feat-x ")
+    assert ui.ask_text("new branch") == "feat-x"
+
+
+@pytest.mark.parametrize("answer", ["", "   "])
+def test_ask_text_empty(monkeypatch, answer):
+    monkeypatch.setattr(ui.PromptSession, "prompt", lambda self, *a, **k: answer)
+    assert ui.ask_text("new branch") is None

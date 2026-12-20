@@ -61,6 +61,40 @@ class SimpleCompleter(Completer):
                 )
 
 
+def _prompt(title: str, completer: Completer | None = None) -> str | None:
+    """one-line input. esc / ctrl-c / ctrl-d / empty -> None"""
+    canceled = {"v": False}
+    kb = KeyBindings()
+
+    @kb.add("escape", eager=True)
+    def _cancel(event):
+        canceled["v"] = True
+        event.app.exit(result="")
+
+    session = PromptSession(key_bindings=kb)
+    # don't wait 0.5s to tell esc apart from escape sequences
+    session.app.ttimeoutlen = st.ESC_TIMEOUT_SEC
+
+    try:
+        v = session.prompt(
+            f"{title}> ",
+            completer=completer,
+            complete_while_typing=completer is not None,
+            complete_style=CompleteStyle.COLUMN,
+        ).strip()
+    except (KeyboardInterrupt, EOFError):
+        # ctrl-c / ctrl-d behaves like esc
+        return None
+
+    if canceled["v"]:
+        return None
+    return v if v else None
+
+
+def ask_text(title: str) -> str | None:
+    return _prompt(title)
+
+
 def pick_value(
     choices: list[tuple[str, str, str]],
     title: str,
@@ -72,15 +106,6 @@ def pick_value(
     if not choices:
         return None
 
-    canceled = {"v": False}
-    kb = KeyBindings()
-
-    @kb.add("escape")
-    def _cancel(event):
-        canceled["v"] = True
-        event.app.exit(result="")
-
-    session = PromptSession(key_bindings=kb)
     completer = SimpleCompleter(
         choices,
         min_chars=min_chars,
@@ -88,21 +113,7 @@ def pick_value(
         fuzzy=fuzzy,
         meta_max=meta_max,
     )
-
-    try:
-        v = session.prompt(
-            f"{title}> ",
-            completer=completer,
-            complete_while_typing=True,
-            complete_style=CompleteStyle.COLUMN,
-        ).strip()
-    except (KeyboardInterrupt, EOFError):
-        # ctrl-c / ctrl-d behaves like esc
-        return None
-
-    if canceled["v"]:
-        return None
-    return v if v else None
+    return _prompt(title, completer)
 
 
 def pick_remote_name(mode: str) -> str | None:

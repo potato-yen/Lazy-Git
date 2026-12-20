@@ -152,3 +152,29 @@ def test_checkout_remote_branch_uses_existing_local(repo, capsys):
 
     lg.dispatch(["checkout", "origin/feature"])
     assert git(repo, "branch", "--show-current") == "feature"
+
+
+def test_new(repo, capsys):
+    from conftest import git
+
+    lg.dispatch(["new", "feat-x"])
+    assert git(repo, "branch", "--show-current") == "feat-x"
+    assert "Switched to a new branch 'feat-x'" in capsys.readouterr().out
+
+
+def test_new_asks_name(repo, monkeypatch):
+    import ui_picker as ui
+    from conftest import git
+
+    monkeypatch.setattr(ui, "ask_text", lambda title: "asked")
+    lg.dispatch(["new"])
+    assert git(repo, "branch", "--show-current") == "asked"
+
+
+def test_new_canceled(repo, monkeypatch):
+    import ui_picker as ui
+    from conftest import git
+
+    monkeypatch.setattr(ui, "ask_text", lambda title: None)
+    lg.dispatch(["new"])
+    assert git(repo, "branch", "--show-current") == "main"

@@ -102,3 +102,15 @@ def test_checkout_track(repo):
     code, _, _ = ga.checkout_track("origin/feature")
     assert code == 0
     assert git(repo, "branch", "--show-current") == "feature"
+
+
+def test_new_branch(repo):
+    code, _, _ = ga.new_branch("feat-x")
+    assert code == 0
+    assert git(repo, "branch", "--show-current") == "feat-x"
+
+
+def test_new_branch_exists(repo):
+    code, _, err = ga.new_branch("feature")
+    assert code != 0
+    assert "already exists" in err
