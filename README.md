@@ -15,8 +15,8 @@ Not related to [jesseduffield/lazygit](https://github.com/jesseduffield/lazygit)
 ## Install and enable
 
 ```sh
-git clone https://github.com/potato-yen/LazyGit.git
-cd LazyGit
+git clone https://github.com/potato-yen/Lazy-Git.git
+cd Lazy-Git
 uv tool install -e .
 ```
 
@@ -62,7 +62,7 @@ pull [remote branch]         git pull <remote> <branch> (no arg: current branch 
 ## Update
 
 ```sh
-cd LazyGit
+cd Lazy-Git
 git pull
 ```
 
