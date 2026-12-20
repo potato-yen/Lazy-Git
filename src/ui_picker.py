@@ -1,6 +1,6 @@
 from typing import Iterable
 
-import git_adapter as ga
+import cache as ca
 import setting as st
 import utils as ut
 
@@ -102,7 +102,7 @@ def pick_value(
 
 
 def pick_remote_name(mode: str) -> str | None:
-    remote_names = ga.list_remote_names()
+    remote_names = ca.remote_names()
     choices = [(n, n, "") for n in remote_names]
     return pick_value(
         choices,
@@ -115,7 +115,7 @@ def pick_remote_name(mode: str) -> str | None:
 
 
 def pick_unlabeled_branch(mode: str, remote_name: str) -> str | None:
-    categorized = ut.remove_label(ga.list_remote_names(), ga.list_remote_branches(), ga.list_local_branches())
+    categorized = ca.unlabeled_branches()
     branches = categorized.get(remote_name)
     if branches is None:
         return 
@@ -132,7 +132,7 @@ def pick_unlabeled_branch(mode: str, remote_name: str) -> str | None:
 
 
 def pick_labeled_branch(mode: str) -> str | None:
-    branches = ga.list_branches()
+    branches = ca.labeled_branches()
     choices = [(b, b, "") for b in branches]
     return pick_value(
         choices,
@@ -145,7 +145,7 @@ def pick_labeled_branch(mode: str) -> str | None:
 
 
 def pick_commit(limit: int = st.COMMITS_LIMIT) -> str | None:
-    commits = ga.list_commits(limit)
+    commits = ca.commits(limit)
     choices = [(sha, sha, ut._truncate(subject, st.COMMIT_SUBJECT_MAX)) for sha, subject in commits]
 
     return pick_value(

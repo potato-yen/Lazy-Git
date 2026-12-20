@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+import cache as ca
+
 
 def git(cwd: Path, *args: str) -> str:
     output = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True)
@@ -29,6 +31,9 @@ def isolated_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+
+    # shared cache would leak results between test repos
+    ca.clear()
 
 
 @pytest.fixture

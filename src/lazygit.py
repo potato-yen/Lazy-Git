@@ -1,7 +1,7 @@
 from typing import Callable, Iterable
 
+import cache as ca
 import command as cmd
-import git_adapter as ga
 import setting as st
 import utils as ut
 
@@ -9,8 +9,6 @@ from prompt_toolkit import PromptSession
 from prompt_toolkit.completion import CompleteEvent, Completer, Completion
 from prompt_toolkit.document import Document
 from prompt_toolkit.shortcuts import CompleteStyle
-
-import time
 
 
 _COMMAND_META = {
@@ -54,88 +52,7 @@ def _arg_index(parts: list[str], stripped: str) -> int:
     return (len(parts) - 1) if stripped.endswith(" ") else (len(parts) - 2)
 
 
-class Cache:
-    def __init__(
-        self,
-        remote_names_cache: list[str] | None = None,
-        remote_names_at: float = 0.0,
-        unlabeled_branches_cache: dict[str, list[str]] | None = None,
-        unlabeled_branches_at: float = 0.0,
-        labeled_branches_cache: list[str] | None = None,
-        labeled_branches_at: float = 0.0,
-        commits_cache: list[tuple[str, str]] | None = None,
-        commits_at: float = 0.0,
-        local_branches_cache: list[str] | None = None,
-        local_branches_at: float = 0.0,
-        remote_branches_cache: list[str] | None = None,
-        remote_branches_at: float = 0.0,
-    ) -> None:
-        self.remote_names_cache = remote_names_cache if remote_names_cache is not None else []
-        self.unlabeled_branches_cache = unlabeled_branches_cache if unlabeled_branches_cache is not None else {}
-        self.labeled_branches_cache = labeled_branches_cache if labeled_branches_cache is not None else []
-        self.commits_cache = commits_cache if commits_cache is not None else []
-        self.local_branches_cache = local_branches_cache if local_branches_cache is not None else []
-        self.remote_branches_cache = remote_branches_cache if remote_branches_cache is not None else []
-
-        self.remote_names_at = float(remote_names_at)
-        self.unlabeled_branches_cache_at = float(unlabeled_branches_at)
-        self.labeled_branches_cache_at = float(labeled_branches_at)
-        self.commits_cache_at = float(commits_at)
-        self.local_branches_cache_at = float(local_branches_at)
-        self.remote_branches_cache_at = float(remote_branches_at)
-
-    def get_cached_remote_names(self, ttl_sec: float = st.CACHE_TTL_SEC) -> list[str]:
-        past_time = time.time() - self.remote_names_at
-        if self.remote_names_at == 0.0 or past_time > ttl_sec:
-            self.remote_names_cache = ga.list_remote_names()
-            self.remote_names_at = time.time()
-        return self.remote_names_cache
-
-    def get_cached_unlabeled_branches(self, ttl_sec: float = st.CACHE_TTL_SEC) -> dict[str, list[str]]:
-        past_time = time.time() - self.unlabeled_branches_cache_at
-        if self.unlabeled_branches_cache_at == 0.0 or past_time > ttl_sec:
-            branches = ut.remove_label(ga.list_remote_names(), ga.list_remote_branches(), ga.list_local_branches())
-            self.unlabeled_branches_cache = branches
-            self.unlabeled_branches_cache_at = time.time()
-        return self.unlabeled_branches_cache
-
-    def get_cached_labeled_branches(self, ttl_sec: float = st.CACHE_TTL_SEC) -> list[str]:
-        past_time = time.time() - self.labeled_branches_cache_at
-        if self.labeled_branches_cache_at == 0.0 or past_time > ttl_sec:
-            self.labeled_branches_cache = ga.list_branches()
-            self.labeled_branches_cache_at = time.time()
-        return self.labeled_branches_cache
-
-    def get_cached_commits(
-        self,
-        limit: int = st.COMMITS_LIMIT,
-        ttl_sec: float = st.CACHE_TTL_SEC,
-    ) -> list[tuple[str, str]]:
-        past_time = time.time() - self.commits_cache_at
-        if self.commits_cache_at == 0.0 or past_time > ttl_sec:
-            self.commits_cache = ga.list_commits(limit)
-            self.commits_cache_at = time.time()
-        return self.commits_cache
-
-    def get_cached_local_branches(self, ttl_sec: float = st.CACHE_TTL_SEC) -> list[str]:
-        past_time = time.time() - self.local_branches_cache_at
-        if self.local_branches_cache_at == 0.0 or past_time > ttl_sec:
-            self.local_branches_cache = ga.list_local_branches()
-            self.local_branches_cache_at = time.time()
-        return self.local_branches_cache
-
-    def get_cached_remote_branches(self, ttl_sec: float = st.CACHE_TTL_SEC) -> list[str]:
-        past_time = time.time() - self.remote_branches_cache_at
-        if self.remote_branches_cache_at == 0.0 or past_time > ttl_sec:
-            self.remote_branches_cache = ga.list_remote_branches()
-            self.remote_branches_cache_at = time.time()
-        return self.remote_branches_cache
-
-
 class LazyGitCompleter(Completer):
-    def __init__(self, cache: Cache) -> None:
-        self.cache = cache
-
     def get_completions(self, document: Document, complete_event: CompleteEvent) -> Iterable[Completion]:
         text = document.text_before_cursor
         stripped = text.lstrip()
@@ -158,12 +75,12 @@ class LazyGitCompleter(Completer):
 
         # checkout:
         if first == "checkout":
-            if not ga.is_git_repo():
+            if not ca.is_git_repo():
                 return
 
             query = document.get_word_before_cursor(WORD=True)
-            locals_ = self.cache.get_cached_local_branches()
-            remotes = self.cache.get_cached_remote_branches()
+            locals_ = ca.local_branches()
+            remotes = ca.remote_branches()
 
             items: list[tuple[str, str, str]] = [(b, b, "local") for b in locals_]
             for full in remotes:
@@ -182,11 +99,11 @@ class LazyGitCompleter(Completer):
 
         # reset
         if first == "reset":
-            if not ga.is_git_repo():
+            if not ca.is_git_repo():
                 return
 
             query = document.get_word_before_cursor(WORD=True)
-            commits = self.cache.get_cached_commits(st.COMMITS_LIMIT)
+            commits = ca.commits(st.COMMITS_LIMIT)
 
             items: list[tuple[str, str, str]] = [
                 (sha, sha, ut._truncate(subject, st.COMMIT_SUBJECT_MAX))
@@ -203,7 +120,7 @@ class LazyGitCompleter(Completer):
 
         # push / pull
         if first in ("push", "pull"):
-            if not ga.is_git_repo():
+            if not ca.is_git_repo():
                 return
 
             if len(parts) > 3:
@@ -214,7 +131,7 @@ class LazyGitCompleter(Completer):
 
             # arg0: remote
             if arg_i == 0:
-                names = self.cache.get_cached_remote_names()
+                names = ca.remote_names()
                 items = [(n, n, "remote") for n in names]
                 yield from _yield_items(
                     items=items,
@@ -227,7 +144,7 @@ class LazyGitCompleter(Completer):
             # arg1: branch (depends on remote)
             if arg_i == 1:
                 remote = parts[1] if len(parts) >= 2 else ""
-                by_remote = self.cache.get_cached_unlabeled_branches()
+                by_remote = ca.unlabeled_branches()
                 branches = by_remote.get(remote, [])
                 items = [(b, b, remote) for b in branches]
                 yield from _yield_items(
@@ -268,6 +185,8 @@ def dispatch(tokens: list[str]) -> bool:
         return True
 
     handler(args)
+    # any command may change repo state
+    ca.clear()
     return True
 
 
@@ -276,8 +195,7 @@ def parse_line(line: str) -> list[str]:
 
 
 def repl_loop() -> int:
-    cache = Cache()
-    completer = LazyGitCompleter(cache)
+    completer = LazyGitCompleter()
     session = PromptSession(
         completer=completer,
         complete_while_typing=True,
