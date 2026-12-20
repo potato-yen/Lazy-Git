@@ -73,6 +73,8 @@ def cmd_help(args: list[str]) -> None:
 
     lines += [
         "",
+        f"  {'!<shell command>':<29}Run a shell command, output goes straight to the terminal",
+        "",
         "Notes:",
         "  - Empty input is ignored.",
         "  - Unknown command prints a hint to use 'help'.",

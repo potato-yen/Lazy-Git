@@ -1,4 +1,6 @@
+import os
 import shlex
+import subprocess
 from typing import Callable, Iterable
 
 import cache as ca
@@ -45,6 +47,10 @@ class LazyGitCompleter(Completer):
         if stripped == "":
             for name, c in cmd.COMMANDS.items():
                 yield Completion(text=name, start_position=0, display=name, display_meta=c.summary)
+            return
+
+        # shell mode, nothing to complete
+        if stripped.startswith("!"):
             return
 
         parts = stripped.split()
@@ -168,6 +174,34 @@ def dispatch(tokens: list[str]) -> bool:
     return keep_going is not False
 
 
+def run_shell(command_line: str) -> None:
+    command_line = command_line.strip()
+    if not command_line:
+        return
+
+    # no capture: colors, pager, vim... all work like a normal terminal
+    shell = os.environ.get("SHELL") or "/bin/sh"
+    try:
+        subprocess.run([shell, "-c", command_line])
+    except KeyboardInterrupt:
+        print("canceled")
+    finally:
+        ca.clear()
+
+
+def handle_line(line: str) -> bool:
+    stripped = line.strip()
+    if stripped.startswith("!"):
+        run_shell(stripped[1:])
+        return True
+
+    return dispatch(parse_line(line))
+
+
+def prompt_message(text: str) -> str:
+    return "shell> " if text.lstrip().startswith("!") else "lazygit> "
+
+
 def parse_line(line: str) -> list[str]:
     # shell-like split, so "my file.py" stays one arg
     try:
@@ -187,12 +221,12 @@ def repl_loop() -> int:
 
     while True:
         try:
-            line = session.prompt("lazygit> ")
+            # re-evaluated on every keystroke, so typing "!" flips it to shell>
+            line = session.prompt(lambda: prompt_message(session.default_buffer.text))
         except (EOFError, KeyboardInterrupt):
             return 0
 
-        tokens = parse_line(line)
-        if dispatch(tokens) is False:
+        if handle_line(line) is False:
             return 0
 
 

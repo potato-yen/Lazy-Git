@@ -1,0 +1,56 @@
+import pytest
+from prompt_toolkit.completion import CompleteEvent
+from prompt_toolkit.document import Document
+
+import cache as ca
+import lazygit as lg
+
+
+@pytest.fixture(autouse=True)
+def plain_shell(monkeypatch):
+    monkeypatch.setenv("SHELL", "/bin/sh")
+
+
+def test_shell_runs_command(repo, capfd):
+    assert lg.handle_line("!echo hello") is True
+    assert "hello" in capfd.readouterr().out
+
+
+def test_shell_with_spaces_and_quotes(repo, capfd):
+    lg.handle_line("  ! echo \"it's fine\"  ")
+    assert "it's fine" in capfd.readouterr().out
+
+
+def test_shell_works_outside_repo(not_repo, capfd):
+    lg.handle_line("!echo outside")
+    assert "outside" in capfd.readouterr().out
+
+
+def test_shell_empty_does_nothing(repo, capfd):
+    assert lg.handle_line("!") is True
+    assert capfd.readouterr().out == ""
+
+
+def test_shell_clears_cache(repo):
+    assert ca.local_branches() == ["feature", "main"]
+    lg.handle_line("!git branch from-shell")
+    assert "from-shell" in ca.local_branches()
+
+
+def test_handle_line_normal_command(repo, capsys):
+    assert lg.handle_line("quit") is False
+    assert lg.handle_line("remotes") is True
+    assert capsys.readouterr().out == "origin\n"
+
+
+def test_prompt_message():
+    assert lg.prompt_message("") == "lazygit> "
+    assert lg.prompt_message("status") == "lazygit> "
+    assert lg.prompt_message("!") == "shell> "
+    assert lg.prompt_message("  !git log") == "shell> "
+
+
+def test_no_completion_in_shell_mode():
+    completer = lg.LazyGitCompleter()
+    for text in ("!", "!git ", "!checkout "):
+        assert list(completer.get_completions(Document(text), CompleteEvent())) == []
