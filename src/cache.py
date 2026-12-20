@@ -39,6 +39,11 @@ def is_git_repo() -> bool:
     return _cache.get("is_git_repo", ga.is_git_repo)
 
 
+def head_label() -> str | None:
+    # prompt asks on every keystroke, don't spawn git each time
+    return _cache.get("head_label", ga.head_label)
+
+
 def remote_names() -> list[str]:
     return _cache.get("remote_names", ga.list_remote_names)
 

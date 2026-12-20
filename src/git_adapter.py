@@ -159,6 +159,16 @@ def current_branch() -> str | None:
     return lines[0] if lines else None
 
 
+def head_label() -> str | None:
+    """branch name, short sha on detached HEAD, None outside a repo"""
+    branch = current_branch()
+    if branch is not None:
+        return branch
+
+    lines = _git_lines("rev-parse", "--short", "HEAD")
+    return lines[0] if lines else None
+
+
 def upstream() -> str | None:
     """upstream of current branch, e.g. "origin/main", None if not set"""
     lines = _git_lines("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")
