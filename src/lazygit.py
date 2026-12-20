@@ -11,22 +11,6 @@ from prompt_toolkit.document import Document
 from prompt_toolkit.shortcuts import CompleteStyle
 
 
-_COMMAND_META = {
-    "help": "Show help",
-    "quit": "Exit LazyGit",
-    "clear": "Clear the screen",
-    "remotes": "List remote names",
-    "branches": "List all branches",
-    "commits": "List commits (commits [N])",
-    "checkout": "git checkout [branch] (picker if no arg)",
-    "reset": "git reset [sha] (picker if no arg)",
-    "status": "git status -sb",
-    "fetch": "git fetch --all --prune",
-    "push": "git push <remote> <branch> (picker if no arg)",
-    "pull": "git pull <remote> <branch> (picker if no arg)",
-}
-
-
 def _yield_items(
     *,
     items: list[tuple[str, str, str]],  # (text, display, meta)
@@ -58,8 +42,8 @@ class LazyGitCompleter(Completer):
         stripped = text.lstrip()
 
         if stripped == "":
-            for name, meta in _COMMAND_META.items():
-                yield Completion(text=name, start_position=0, display=name, display_meta=meta)
+            for name, c in cmd.COMMANDS.items():
+                yield Completion(text=name, start_position=0, display=name, display_meta=c.summary)
             return
 
         parts = stripped.split()
@@ -68,9 +52,9 @@ class LazyGitCompleter(Completer):
         # command completion
         if len(parts) == 1 and not stripped.endswith(" "):
             word = parts[0]
-            for name, meta in _COMMAND_META.items():
+            for name, c in cmd.COMMANDS.items():
                 if name.startswith(word):
-                    yield Completion(text=name, start_position=-len(word), display=name, display_meta=meta)
+                    yield Completion(text=name, start_position=-len(word), display=name, display_meta=c.summary)
             return
 
         # checkout:
@@ -162,32 +146,19 @@ def dispatch(tokens: list[str]) -> bool:
 
     name, args = tokens[0], tokens[1:]
 
-    if name == "quit":
-        return False
-
-    table = {
-        "help": cmd.cmd_help,
-        "remotes": cmd.cmd_remotes,
-        "branches": cmd.cmd_branches,
-        "commits": cmd.cmd_commits,
-        "checkout": cmd.cmd_checkout,
-        "reset": cmd.cmd_reset,
-        "clear": cmd.cmd_clear,
-        "status": cmd.cmd_status,
-        "fetch": cmd.cmd_fetch,
-        "push": cmd.cmd_push,
-        "pull": cmd.cmd_pull,
-    }
-
-    handler = table.get(name)
-    if handler is None:
+    command = cmd.COMMANDS.get(name)
+    if command is None:
         print("unknown command. type 'help'")
         return True
 
-    handler(args)
+    if command.needs_repo and not ca.is_git_repo():
+        print("Not a git repository.")
+        return True
+
+    keep_going = command.handler(args)
     # any command may change repo state
     ca.clear()
-    return True
+    return keep_going is not False
 
 
 def parse_line(line: str) -> list[str]:

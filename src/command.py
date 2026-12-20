@@ -1,31 +1,92 @@
+from dataclasses import dataclass
+from typing import Callable
+
 import git_adapter as ga
 import ui_picker as ui
 import setting as st
 
 
-def cmd_help(args: list[str] | None = None) -> None:
-    print(
-        "LazyGit (REPL) commands:\n"
-        "  help                         Show this help\n"
-        "  quit                         Exit LazyGit\n"
-        "  clear                        Clear the screen\n"
-        "  remotes                      List remote names\n"
-        "  branches                     List local branches\n"
-        "  commits [N]                  List latest N commits (default: 10)\n"
-        "  fetch                        git fetch --all --prune\n"
-        "  status                       git status -sb\n"
-        "  checkout [branch]            git checkout <branch> (no arg opens picker)\n"
-        "  reset [sha]                  git reset <sha> (no arg opens picker)\n"
-        "  push [remote] [branch]       git push <remote name> <branch>\n"
-        "  pull [remote] [branch]       git pull <remote name> <branch>\n"
-        "\n"
-        "Notes:\n"
-        "  - Empty input is ignored.\n"
-        "  - Unknown command prints a hint to use 'help'.\n"
-        "  - If not in a git repository, git-related commands will print: Not a git repository.\n"
-    )
+@dataclass(frozen=True)
+class Command:
+    name: str
+    usage: str
+    summary: str
+    handler: Callable[[list[str]], bool | None]  # return False to quit
+    needs_repo: bool = True
 
 
+# single source of truth for help / completion / dispatch
+COMMANDS: dict[str, Command] = {}
+
+
+def command(name: str, usage: str, summary: str, needs_repo: bool = True):
+    def register(fn):
+        COMMANDS[name] = Command(name, usage, summary, fn, needs_repo)
+        return fn
+    return register
+
+
+def _print_result(result: tuple[int, str, str]) -> None:
+    code, out, err = result
+    if code != 0:
+        print(err)
+    elif out.strip():
+        print(out)
+
+
+def _one_arg_or_pick(args: list[str], usage: str, pick: Callable[[], str | None]) -> str | None:
+    if len(args) == 0:
+        return pick()
+
+    if len(args) == 1 and args[0].strip():
+        return args[0].strip()
+
+    print(f"usage: {usage}")
+    return None
+
+
+def _remote_and_branch(args: list[str], mode: str) -> tuple[str, str] | None:
+    if len(args) == 0:
+        remote = ui.pick_remote_name(mode)
+        if remote is None:
+            return None
+
+        branch = ui.pick_unlabeled_branch(mode, remote)
+        if branch is None:
+            return None
+
+        return remote, branch
+
+    if len(args) == 2 and args[0].strip() and args[1].strip():
+        return args[0].strip(), args[1].strip()
+
+    print(f"usage: {mode} <remote> <branch>")
+    return None
+
+
+@command("help", usage="help", summary="Show this help", needs_repo=False)
+def cmd_help(args: list[str]) -> None:
+    lines = ["LazyGit (REPL) commands:"]
+    for c in COMMANDS.values():
+        lines.append(f"  {c.usage:<29}{c.summary}")
+
+    lines += [
+        "",
+        "Notes:",
+        "  - Empty input is ignored.",
+        "  - Unknown command prints a hint to use 'help'.",
+        "  - If not in a git repository, git-related commands will print: Not a git repository.",
+        "",
+    ]
+    print("\n".join(lines))
+
+
+@command("quit", usage="quit", summary="Exit LazyGit", needs_repo=False)
+def cmd_quit(args: list[str]) -> bool:
+    return False
+
+
+@command("clear", usage="clear", summary="Clear the screen", needs_repo=False)
 def cmd_clear(args: list[str]) -> None:
     try:
         print("\033[2J\033[H", end="")
@@ -34,20 +95,15 @@ def cmd_clear(args: list[str]) -> None:
         os.system("cls" if os.name == "nt" else "clear")
 
 
+@command("remotes", usage="remotes", summary="List remote names")
 def cmd_remotes(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
-        return
     names = ga.list_remote_names()
     for name in names:
         print(name)
 
 
+@command("branches", usage="branches", summary="List local and remote branches")
 def cmd_branches(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
-        return
-    
     local_branches = ga.list_local_branches()
     print("Local branches:")
     for local_branch in local_branches:
@@ -59,11 +115,8 @@ def cmd_branches(args: list[str]) -> None:
         print(remote_branch)
 
 
+@command("commits", usage="commits [N]", summary=f"List latest N commits (default: {st.COMMITS_PRINT_DEFAULT})")
 def cmd_commits(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
-        return
-
     n = st.COMMITS_PRINT_DEFAULT
     if len(args) >= 1:
         try:
@@ -78,127 +131,49 @@ def cmd_commits(args: list[str]) -> None:
         print(f"{sha} {subject}")
 
 
-def cmd_checkout(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
-        return
-
-    if len(args) == 0:
-        target = ui.pick_labeled_branch("checkout")
-        if target is None:
-            return
-    elif len(args) == 1 and args[0].strip():
-        target = args[0].strip()
-    else:
-        print("usage: checkout [branch]")
-        return
-
-    code, out, err = ga.checkout(target)
-    if code != 0:
-        print(err)
-    elif out.strip():
-        print(out)
-
-
-def cmd_reset(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
-        return
-
-    if len(args) == 0:
-        target = ui.pick_commit()
-        if target is None:
-            return
-    elif len(args) == 1 and args[0].strip():
-        target = args[0].strip()
-    else:
-        print("usage: reset [sha]")
-        return
-
-    code, out, err = ga.reset(target)
-    if code != 0:
-        print(err)
-    elif out.strip():
-        print(out)
-
-
-def cmd_status(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
-        return
-    
-    code, out, err = ga.status()
-    if code != 0:
-        print(err)
-    elif out.strip():
-        print(out)
-
-
+@command("fetch", usage="fetch", summary="git fetch --all --prune")
 def cmd_fetch(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
+    _print_result(ga.fetch())
+
+
+@command("status", usage="status", summary="git status -sb")
+def cmd_status(args: list[str]) -> None:
+    _print_result(ga.status())
+
+
+@command("checkout", usage="checkout [branch]", summary="git checkout <branch> (no arg opens picker)")
+def cmd_checkout(args: list[str]) -> None:
+    target = _one_arg_or_pick(args, "checkout [branch]", lambda: ui.pick_labeled_branch("checkout"))
+    if target is None:
         return
-    
-    code, out, err = ga.fetch()
-    if code != 0:
-        print(err)
-    elif out.strip():
-        print(out)
+
+    _print_result(ga.checkout(target))
 
 
+@command("reset", usage="reset [sha]", summary="git reset <sha> (no arg opens picker)")
+def cmd_reset(args: list[str]) -> None:
+    target = _one_arg_or_pick(args, "reset [sha]", ui.pick_commit)
+    if target is None:
+        return
+
+    _print_result(ga.reset(target))
+
+
+@command("push", usage="push [remote] [branch]", summary="git push <remote> <branch> (no arg opens picker)")
 def cmd_push(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
+    picked = _remote_and_branch(args, "push")
+    if picked is None:
         return
 
-    if len(args) == 0:
-        remote = ui.pick_remote_name("push")
-        if remote is None:
-            return
-
-        branch = ui.pick_unlabeled_branch("push", remote)
-        if branch is None:
-            return
-
-    elif len(args) == 2 and args[0].strip() and args[1].strip():
-        remote = args[0].strip()
-        branch = args[1].strip()
-
-    else:
-        print("usage: push <remote> <branch>")
-        return
-
-    code, out, err = ga.push(remote, branch)
-    if code != 0:
-        print(err)
-    elif out.strip():
-        print(out)
+    remote, branch = picked
+    _print_result(ga.push(remote, branch))
 
 
+@command("pull", usage="pull [remote] [branch]", summary="git pull <remote> <branch> (no arg opens picker)")
 def cmd_pull(args: list[str]) -> None:
-    if not ga.is_git_repo():
-        print("Not a git repository.")
+    picked = _remote_and_branch(args, "pull")
+    if picked is None:
         return
 
-    if len(args) == 0:
-        remote = ui.pick_remote_name("pull")
-        if remote is None:
-            return
-
-        branch = ui.pick_unlabeled_branch("pull", remote)
-        if branch is None:
-            return
-
-    elif len(args) == 2 and args[0].strip() and args[1].strip():
-        remote = args[0].strip()
-        branch = args[1].strip()
-
-    else:
-        print("usage: pull <remote> <branch>")
-        return
-
-    code, out, err = ga.pull(remote, branch)
-    if code != 0:
-        print(err)
-    elif out.strip():
-        print(out)
+    remote, branch = picked
+    _print_result(ga.pull(remote, branch))

@@ -70,3 +70,27 @@ def test_status(repo, capsys):
 def test_push_pull_usage(repo, capsys, tokens):
     lg.dispatch(tokens)
     assert "usage:" in capsys.readouterr().out
+
+
+def test_help_lists_every_command(capsys):
+    import command as cmd
+
+    lg.dispatch(["help"])
+    out = capsys.readouterr().out
+    for c in cmd.COMMANDS.values():
+        assert c.usage in out
+        assert c.summary in out
+
+
+def test_command_completion_uses_registry():
+    import command as cmd
+    from prompt_toolkit.completion import CompleteEvent
+    from prompt_toolkit.document import Document
+
+    completer = lg.LazyGitCompleter()
+
+    names = [c.text for c in completer.get_completions(Document(""), CompleteEvent())]
+    assert names == list(cmd.COMMANDS)
+
+    names = [c.text for c in completer.get_completions(Document("pu"), CompleteEvent())]
+    assert names == ["push", "pull"]
