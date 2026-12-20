@@ -220,3 +220,23 @@ def test_commit_canceled(repo, monkeypatch):
 def test_commit_nothing_shows_git_message(repo, capsys):
     lg.dispatch(["commit", "empty"])
     assert "nothing to commit" in capsys.readouterr().out
+
+
+def test_clear_flushes(monkeypatch):
+    # unflushed clear lands after prompt_toolkit's cursor position query,
+    # which leaves the completion menu without room
+    import io
+    import sys
+
+    class Out(io.StringIO):
+        flushed = False
+
+        def flush(self):
+            self.flushed = True
+            super().flush()
+
+    out = Out()
+    monkeypatch.setattr(sys, "stdout", out)
+    lg.dispatch(["clear"])
+    assert out.getvalue() == "\033[2J\033[H"
+    assert out.flushed

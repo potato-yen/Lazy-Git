@@ -124,7 +124,7 @@ def cmd_quit(args: list[str]) -> bool:
 @command("clear", usage="clear", summary="Clear the screen", needs_repo=False)
 def cmd_clear(args: list[str]) -> None:
     try:
-        print("\033[2J\033[H", end="")
+        print("\033[2J\033[H", end="", flush=True)
     except Exception:
         import os
         os.system("cls" if os.name == "nt" else "clear")
