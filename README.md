@@ -4,8 +4,6 @@ A tiny Git prompt for people who would rather pick than type.
 
 Branches, commits and files come from a menu, so you never have to copy a hash out of `git log` or spell out `feature/that-long-branch-name` again. It is still plain Git underneath, just with less typing.
 
-Not related to [jesseduffield/lazygit](https://github.com/jesseduffield/lazygit). The dash is how you tell them apart.
-
 ## Requirements
 
 - Git 2.23 or later
