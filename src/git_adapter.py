@@ -10,54 +10,40 @@ def is_git_repo() -> bool:
     return output.returncode == 0 and output.stdout.strip() == "true"
 
 
-def list_remote_names() -> list[str]:
+def _git(*args: str) -> tuple[int, str, str]:
     if not is_git_repo():
+        return (1, "", "Not a git repository.")
+    output = command_run(["git", *args])
+    return output.returncode, output.stdout, output.stderr
+
+
+def _git_lines(*args: str) -> list[str]:
+    code, out, _ = _git(*args)
+    if code != 0:
         return []
-    
-    output = command_run(["git", "remote"])
-    if output.returncode != 0:
-        return []
-    
-    remote_names = []
-    for line in output.stdout.splitlines():
-        name = line.strip()
-        if name:
-            remote_names.append(name)
-    return remote_names
+
+    lines = []
+    for line in out.splitlines():
+        line = line.strip()
+        if line:
+            lines.append(line)
+    return lines
+
+
+def list_remote_names() -> list[str]:
+    return _git_lines("remote")
 
 
 def list_local_branches() -> list[str]:
-    if not is_git_repo():
-        return []
-    
-    output = command_run(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads"])
-    if output.returncode != 0:
-        return []
-    
-    branches = []
-    for line in output.stdout.splitlines():
-        name = line.strip()
-        if name:
-            branches.append(name)
-    
-    return branches
+    return _git_lines("for-each-ref", "--format=%(refname:short)", "refs/heads")
 
 
 def list_remote_branches() -> list[str]:
-    if not is_git_repo():
-        return []
-    
-    output = command_run(["git", "for-each-ref", "--format=%(refname:short)", "refs/remotes"])
-    if output.returncode != 0:
-        return []
-    
-    branches = []
     remote_names = list_remote_names()
-    for line in output.stdout.splitlines():
-        name = line.strip()
-        if not name:
-            continue
 
+    branches = []
+    for name in _git_lines("for-each-ref", "--format=%(refname:short)", "refs/remotes"):
+        # <remote>/HEAD shows up as "<remote>/HEAD" or just "<remote>" depending on git version
         if name.endswith("/HEAD"):
             continue
 
@@ -65,75 +51,44 @@ def list_remote_branches() -> list[str]:
             continue
 
         branches.append(name)
-    
+
     return branches
 
 
 def list_branches() -> list[str]:
-    if not is_git_repo():
-        return []
-
-    branches = list_local_branches() + list_remote_branches()
-    return branches
+    return list_local_branches() + list_remote_branches()
 
 
 def list_commits(limit: int) -> list[tuple[str, str]]:
     if limit <= 0:
         return []
-    if not is_git_repo():
-        return []
-
-    output = command_run(["git", "log", "--oneline", "-n", str(limit)])
-    if output.returncode != 0:
-        return []
 
     commits = []
-    for line in output.stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        hash, _, msg = line.partition(" ")
-        commits.append((hash.strip(), msg.strip()))
+    for line in _git_lines("log", "--oneline", "-n", str(limit)):
+        sha, _, msg = line.partition(" ")
+        commits.append((sha.strip(), msg.strip()))
     return commits
 
 
 def checkout(branch: str) -> tuple[int, str, str]:
-    if not is_git_repo():
-        return (1, "", "Not a git repository.")
-    output = command_run(["git", "checkout", branch])
-    return (output.returncode, output.stdout, output.stderr)
+    return _git("checkout", branch)
 
 
 def reset(sha: str) -> tuple[int, str, str]:
-    if not is_git_repo():
-        return (1, "", "Not a git repository.")
-    output = command_run(["git", "reset", sha])
-    return output.returncode, output.stdout, output.stderr
+    return _git("reset", sha)
 
 
 def status() -> tuple[int, str, str]:
-    if not is_git_repo():
-        return (1, "", "Not a git repository.")
-    output = command_run(["git", "status", "-sb"])
-    return output.returncode, output.stdout, output.stderr
+    return _git("status", "-sb")
 
 
 def fetch() -> tuple[int, str, str]:
-    if not is_git_repo():
-        return (1, "", "Not a git repository.")
-    output = command_run(["git", "fetch", "--all", "--prune"])
-    return output.returncode, output.stdout, output.stderr
+    return _git("fetch", "--all", "--prune")
 
 
 def push(remote_name: str, branch: str) -> tuple[int, str, str]:
-    if not is_git_repo():
-        return (1, "", "Not a git repository.")
-    output = command_run(["git", "push", remote_name, branch])
-    return output.returncode, output.stdout, output.stderr
+    return _git("push", remote_name, branch)
 
 
 def pull(remote_name: str, branch: str) -> tuple[int, str, str]:
-    if not is_git_repo():
-        return (1, "", "Not a git repository.")
-    output = command_run(["git", "pull", remote_name, branch])
-    return output.returncode, output.stdout, output.stderr
+    return _git("pull", remote_name, branch)
