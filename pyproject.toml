@@ -1,5 +1,5 @@
 [project]
-name = "lazygit"
+name = "lazy-git"
 version = "0.1.0"
 description = "A small Git helper REPL"
 requires-python = ">=3.10"
@@ -8,7 +8,7 @@ dependencies = [
 ]
 
 [project.scripts]
-lazygit = "lazygit:repl_loop"
+lazy-git = "lazygit:repl_loop"
 
 [dependency-groups]
 dev = [

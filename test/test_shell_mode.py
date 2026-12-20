@@ -49,8 +49,8 @@ def _plain(message) -> str:
 
 
 def test_prompt_message(not_repo):
-    assert _plain(lg.prompt_message("")) == "lazygit> "
-    assert _plain(lg.prompt_message("status")) == "lazygit> "
+    assert _plain(lg.prompt_message("")) == "lazy-git> "
+    assert _plain(lg.prompt_message("status")) == "lazy-git> "
     assert _plain(lg.prompt_message("!")) == "shell> "
     assert _plain(lg.prompt_message("  !git log")) == "shell> "
 
@@ -59,19 +59,19 @@ def test_prompt_message_color(not_repo):
     from prompt_toolkit.formatted_text import to_formatted_text
 
     fragments = to_formatted_text(lg.prompt_message(""))
-    styles = {style for style, text in fragments if text.strip() == "l" or "lazygit" in text}
+    styles = {style for style, text in fragments if text.strip() == "l" or "lazy-git" in text}
     assert any("bold" in style and "#afafff" in style for style in styles)  # 256-color 147
 
 
 def test_prompt_shows_branch(repo):
-    assert _plain(lg.prompt_message("")) == "lazygit (main)> "
+    assert _plain(lg.prompt_message("")) == "lazy-git (main)> "
     assert _plain(lg.prompt_message("!")) == "shell> "
 
 
 def test_prompt_branch_follows_checkout(repo):
-    assert _plain(lg.prompt_message("")) == "lazygit (main)> "
+    assert _plain(lg.prompt_message("")) == "lazy-git (main)> "
     lg.handle_line("checkout feature")
-    assert _plain(lg.prompt_message("")) == "lazygit (feature)> "
+    assert _plain(lg.prompt_message("")) == "lazy-git (feature)> "
 
 
 def test_prompt_long_branch_truncated(repo):
@@ -79,7 +79,7 @@ def test_prompt_long_branch_truncated(repo):
 
     lg.handle_line("new feat/add-login-page-with-oauth")
     output = _plain(lg.prompt_message(""))
-    assert output == "lazygit (feat/add-login-page-wit…)> "
+    assert output == "lazy-git (feat/add-login-page-wit…)> "
     assert len("feat/add-login-page-wit…") == st.BRANCH_PROMPT_MAX
 
 
@@ -88,7 +88,7 @@ def test_prompt_detached_shows_sha(repo):
 
     sha = git(repo, "rev-parse", "--short", "HEAD~1")
     lg.handle_line("checkout " + sha)
-    assert _plain(lg.prompt_message("")) == f"lazygit ({sha})> "
+    assert _plain(lg.prompt_message("")) == f"lazy-git ({sha})> "
 
 
 def test_prompt_before_first_commit(tmp_path, monkeypatch):
@@ -98,7 +98,7 @@ def test_prompt_before_first_commit(tmp_path, monkeypatch):
     fresh.mkdir()
     git(fresh, "init")
     monkeypatch.chdir(fresh)
-    assert _plain(lg.prompt_message("")) == "lazygit (main)> "
+    assert _plain(lg.prompt_message("")) == "lazy-git (main)> "
 
 
 def test_no_completion_in_shell_mode():

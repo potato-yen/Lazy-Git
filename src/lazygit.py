@@ -218,11 +218,11 @@ def prompt_message(text: str) -> ANSI:
         return ANSI(f"{st.SHELL_PROMPT_COLOR}shell>{st.COLOR_RESET} ")
     branch = ca.head_label()
     if branch is None:
-        return ANSI(f"{st.PROMPT_COLOR}lazygit>{st.COLOR_RESET} ")
+        return ANSI(f"{st.PROMPT_COLOR}lazy-git>{st.COLOR_RESET} ")
 
-    # lazygit (main)>, long names cut so the prompt stays short
+    # lazy-git (main)>, long names cut so the prompt stays short
     branch = ut._truncate(branch, st.BRANCH_PROMPT_MAX)
-    output = f"{st.PROMPT_COLOR}lazygit{st.COLOR_RESET} "
+    output = f"{st.PROMPT_COLOR}lazy-git{st.COLOR_RESET} "
     output += f"{st.BRANCH_COLOR}({branch}){st.COLOR_RESET}"
     output += f"{st.PROMPT_COLOR}>{st.COLOR_RESET} "
     return ANSI(output)

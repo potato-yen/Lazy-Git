@@ -4,7 +4,7 @@ A tiny Git prompt for people who would rather pick than type.
 
 Branches, commits and files come from a menu, so you never have to copy a hash out of `git log` or spell out `feature/that-long-branch-name` again. It is still plain Git underneath, just with less typing.
 
-Not related to [jesseduffield/lazygit](https://github.com/jesseduffield/lazygit). Install both and they will fight over the `lazygit` command.
+Not related to [jesseduffield/lazygit](https://github.com/jesseduffield/lazygit). The dash is how you tell them apart.
 
 ## Requirements
 
@@ -20,17 +20,17 @@ cd Lazy-Git
 uv tool install -e .
 ```
 
-That gives you a `lazygit` command. Run it inside any Git repository.
+That gives you a `lazy-git` command. Run it inside any Git repository.
 
 ## Usage
 
 ```text
-$ lazygit
-lazygit> checkout              # no branch name? pick one
-lazygit> add                   # tick some files, enter twice
-lazygit> commit fix the thing
-lazygit> push                  # current branch, no questions asked
-lazygit> !git log --oneline -3
+$ lazy-git
+lazy-git> checkout              # no branch name? pick one
+lazy-git> add                   # tick some files, enter twice
+lazy-git> commit fix the thing
+lazy-git> push                  # current branch, no questions asked
+lazy-git> !git log --oneline -3
 ```
 
 Leave out an argument and Lazy-Git fills the gap for you, with a picker, a prompt or just the current branch. Start a line with `!` to run anything else in your shell.
@@ -41,7 +41,7 @@ The same list `help` prints:
 
 ```text
 help                         Show this help
-quit                         Exit LazyGit
+quit                         Exit Lazy-Git
 clear                        Clear the screen
 remotes                      List remote names
 branches                     List local and remote branches
@@ -67,10 +67,10 @@ cd Lazy-Git
 git pull
 ```
 
-It is an editable install, so the next `lazygit` already runs the new code. If dependencies changed, run `uv tool install -e . --reinstall`.
+It is an editable install, so the next `lazy-git` already runs the new code. If dependencies changed, run `uv tool install -e . --reinstall`.
 
 ## Uninstall
 
 ```sh
-uv tool uninstall lazygit
+uv tool uninstall lazy-git
 ```

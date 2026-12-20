@@ -99,7 +99,7 @@ def _pull_current() -> None:
 
 @command("help", usage="help", summary="Show this help", needs_repo=False)
 def cmd_help(args: list[str]) -> None:
-    lines = ["LazyGit (REPL) commands:"]
+    lines = ["Lazy-Git (REPL) commands:"]
     for c in COMMANDS.values():
         lines.append(f"  {c.usage:<29}{c.summary}")
 
@@ -116,7 +116,7 @@ def cmd_help(args: list[str]) -> None:
     print("\n".join(lines))
 
 
-@command("quit", usage="quit", summary="Exit LazyGit", needs_repo=False)
+@command("quit", usage="quit", summary="Exit Lazy-Git", needs_repo=False)
 def cmd_quit(args: list[str]) -> bool:
     return False
 
