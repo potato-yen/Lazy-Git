@@ -6,6 +6,7 @@ from typing import Callable, Iterable
 import cache as ca
 import command as cmd
 import setting as st
+import ui_picker as ui
 import utils as ut
 
 from prompt_toolkit import PromptSession
@@ -235,12 +236,7 @@ def repl_loop() -> int:
         complete_style=CompleteStyle.COLUMN,
     )
 
-    # menu can only draw inside reserved lines. reserving all the time makes the
-    # idle prompt float mid-screen, so reserve only once something is typed
-    def _reserve_on_typing(buffer) -> None:
-        session.reserve_space_for_menu = st.MENU_RESERVE_LINES if buffer.text else 0
-
-    session.default_buffer.on_text_changed += _reserve_on_typing
+    ui.reserve_menu_on_typing(session)
 
     while True:
         session.reserve_space_for_menu = 0

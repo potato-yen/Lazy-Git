@@ -61,6 +61,16 @@ class SimpleCompleter(Completer):
                 )
 
 
+def reserve_menu_on_typing(session: PromptSession) -> None:
+    # menu can only draw inside reserved lines. reserving all the time makes the
+    # idle prompt float mid-screen, so reserve only once something is typed
+    def _reserve(buffer) -> None:
+        session.reserve_space_for_menu = st.MENU_RESERVE_LINES if buffer.text else 0
+
+    session.reserve_space_for_menu = 0
+    session.default_buffer.on_text_changed += _reserve
+
+
 def _prompt(title: str, completer: Completer | None = None) -> str | None:
     """one-line input. esc / ctrl-c / ctrl-d / empty -> None"""
     canceled = {"v": False}
@@ -72,6 +82,7 @@ def _prompt(title: str, completer: Completer | None = None) -> str | None:
         event.app.exit(result="")
 
     session = PromptSession(key_bindings=kb)
+    reserve_menu_on_typing(session)
     # don't wait 0.5s to tell esc apart from escape sequences
     session.app.ttimeoutlen = st.ESC_TIMEOUT_SEC
 
