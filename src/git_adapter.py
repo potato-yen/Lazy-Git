@@ -90,6 +90,12 @@ def list_untracked_dirs() -> list[str]:
     return [path for xy, path in entries if xy == "??" and path.endswith("/")]
 
 
+def list_staged_files() -> list[tuple[str, str]]:
+    """(XY, path) for files with staged changes. renames split into delete + add, so both sides can be unstaged"""
+    entries = _status_entries("--untracked-files=no", "--no-renames")
+    return [(xy, path) for xy, path in entries if xy[0] not in " ?"]
+
+
 def list_branches() -> list[str]:
     return list_local_branches() + list_remote_branches()
 
@@ -122,6 +128,13 @@ def add(paths: list[str], from_root: bool = False) -> tuple[int, str, str]:
         # paths from git status are relative to repo root, not cwd
         paths = [f":(top,literal){p}" for p in paths]
     return _git("add", "--", *paths)
+
+
+def unstage(paths: list[str], from_root: bool = False) -> tuple[int, str, str]:
+    if from_root:
+        paths = [f":(top,literal){p}" for p in paths]
+    # reset instead of restore --staged: also works before the first commit
+    return _git("reset", "-q", "--", *paths)
 
 
 def commit(message: str) -> tuple[int, str, str]:

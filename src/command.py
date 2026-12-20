@@ -231,6 +231,28 @@ def cmd_add(args: list[str]) -> None:
         print("added: " + " ".join(paths))
 
 
+@command("unstage", usage="unstage [path...]", summary="git reset -- <path...> (no arg opens file picker)")
+def cmd_unstage(args: list[str]) -> None:
+    if len(args) > 0:
+        paths = args
+        result = ga.unstage(paths, from_root=False)
+    else:
+        rows = ap.load_staged_rows()
+        if not rows:
+            print("Nothing to unstage.")
+            return
+
+        paths = ap.run_picker(ap.AddPicker(rows, verb="unstage"), legend=ap.STAGED_LEGEND)
+        if paths is None:
+            return
+        result = ga.unstage(paths, from_root=True)
+
+    _print_result(result)
+    if result[0] == 0:
+        # reset -q is silent on success
+        print("unstaged: " + " ".join(paths))
+
+
 @command("commit", usage="commit [message]", summary="git commit -m <message> (no arg asks for message)")
 def cmd_commit(args: list[str]) -> None:
     if len(args) == 0:

@@ -14,6 +14,7 @@ import setting as st
 
 
 LEGEND = [("U", "untracked"), ("M", "modified"), ("D", "deleted"), ("C", "conflict")]
+STAGED_LEGEND = [("A", "added"), ("M", "modified"), ("D", "deleted")]
 HELP_TEXT = " ↑/↓ move · space select · enter confirm · esc cancel"
 
 _CONFLICTS = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
@@ -21,6 +22,7 @@ _CONFLICTS = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
 _STYLE = Style.from_dict({
     "cursor": "reverse",
     "status.u": "ansigreen",
+    "status.a": "ansigreen",
     "status.m": "ansiyellow",
     "status.d": "ansired",
     "status.c": "ansimagenta",
@@ -45,6 +47,21 @@ def status_letter(xy: str) -> str | None:
         return "U"
 
     # worktree clean, already staged
+    return None
+
+
+def staged_letter(xy: str) -> str | None:
+    """porcelain XY -> letter shown in unstage picker, None = nothing staged"""
+    if xy in _CONFLICTS:
+        return None
+
+    x = xy[0]
+    if x == "A":
+        return "A"
+    if x in "MT":
+        return "M"
+    if x == "D":
+        return "D"
     return None
 
 
@@ -92,9 +109,22 @@ def load_rows() -> list[Row]:
     return build_rows(ga.list_changed_files(), ga.list_untracked_dirs())
 
 
+def load_staged_rows() -> list[Row]:
+    files = []
+    for xy, path in ga.list_staged_files():
+        letter = staged_letter(xy)
+        if letter is not None:
+            files.append((path, letter))
+    files.sort()
+
+    # staged new files are tracked now, no untracked dir rows to group under
+    return [Row(path, letter) for path, letter in files]
+
+
 class AddPicker:
-    def __init__(self, rows: list[Row]) -> None:
+    def __init__(self, rows: list[Row], verb: str = "add") -> None:
         self.rows = rows
+        self.verb = verb
         self.cursor = 0
         self.selected: set[str] = set()
         self.confirming = False
@@ -165,7 +195,7 @@ class AddPicker:
             return chosen
 
         self.confirming = True
-        self.message = "Press enter again to add: " + " ".join(chosen)
+        self.message = f"Press enter again to {self.verb}: " + " ".join(chosen)
         return None
 
     def list_fragments(self) -> StyleAndTextTuples:
@@ -183,15 +213,15 @@ class AddPicker:
         return out
 
 
-def _legend_fragments() -> StyleAndTextTuples:
+def _legend_fragments(legend: list[tuple[str, str]]) -> StyleAndTextTuples:
     out: StyleAndTextTuples = [("", " ")]
-    for letter, name in LEGEND:
+    for letter, name in legend:
         out.append((f"class:status.{letter.lower()}", f"({letter})"))
         out.append(("", f" {name}  "))
     return out
 
 
-def run_picker(picker: AddPicker) -> list[str] | None:
+def run_picker(picker: AddPicker, legend: list[tuple[str, str]] = LEGEND) -> list[str] | None:
     """full screen (alternate screen, like vi). returns chosen paths or None if canceled"""
     kb = KeyBindings()
 
@@ -236,7 +266,7 @@ def run_picker(picker: AddPicker) -> list[str] | None:
     )
 
     body = HSplit([
-        Window(FormattedTextControl(_legend_fragments()), height=1),
+        Window(FormattedTextControl(_legend_fragments(legend)), height=1),
         Window(height=1),
         file_list,
         message,

@@ -51,6 +51,7 @@ status                       git status -sb
 checkout [branch]            git checkout <branch> (no arg opens picker)
 new [name]                   git switch -c <name> (no arg asks for name)
 add [path...]                git add <path...> (no arg opens file picker)
+unstage [path...]            git reset -- <path...> (no arg opens file picker)
 commit [message]             git commit -m <message> (no arg asks for message)
 reset [sha]                  git reset <sha> (no arg opens picker)
 push [remote branch]         git push <remote> <branch> (no arg: current branch, sets upstream if missing)
