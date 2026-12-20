@@ -222,7 +222,15 @@ def repl_loop() -> int:
         complete_style=CompleteStyle.COLUMN,
     )
 
+    # menu can only draw inside reserved lines. reserving all the time makes the
+    # idle prompt float mid-screen, so reserve only once something is typed
+    def _reserve_on_typing(buffer) -> None:
+        session.reserve_space_for_menu = st.MENU_RESERVE_LINES if buffer.text else 0
+
+    session.default_buffer.on_text_changed += _reserve_on_typing
+
     while True:
+        session.reserve_space_for_menu = 0
         try:
             # re-evaluated on every keystroke, so typing "!" flips it to shell>
             line = session.prompt(lambda: prompt_message(session.default_buffer.text))
