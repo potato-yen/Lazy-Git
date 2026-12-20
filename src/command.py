@@ -27,11 +27,12 @@ def command(name: str, usage: str, summary: str, needs_repo: bool = True):
 
 
 def _print_result(result: tuple[int, str, str]) -> None:
-    code, out, err = result
-    if code != 0:
-        print(err)
-    elif out.strip():
-        print(out)
+    # git writes progress / "Switched to branch" to stderr even on success,
+    # and conflicts to stdout on failure, so show both (stderr first, like a terminal)
+    _, out, err = result
+    for text in (err, out):
+        if text.strip():
+            print(text.rstrip())
 
 
 def _one_arg_or_pick(args: list[str], usage: str, pick: Callable[[], str | None]) -> str | None:

@@ -107,3 +107,21 @@ def test_ctrl_c_in_command_keeps_repl(repo, capsys, monkeypatch):
 
     assert lg.dispatch(["status"]) is True
     assert "canceled" in capsys.readouterr().out
+
+
+def test_checkout_shows_git_message(repo, capsys):
+    lg.dispatch(["checkout", "feature"])
+    assert "Switched to branch 'feature'" in capsys.readouterr().out
+
+
+def test_checkout_error_shows_git_message(repo, capsys):
+    lg.dispatch(["checkout", "nope"])
+    assert "nope" in capsys.readouterr().out
+
+
+def test_push_shows_git_message(repo, capsys):
+    from conftest import make_commit
+
+    make_commit(repo, "fourth")
+    lg.dispatch(["push", "origin", "main"])
+    assert "main -> main" in capsys.readouterr().out
